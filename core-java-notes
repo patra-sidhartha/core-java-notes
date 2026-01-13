@@ -1,0 +1,145 @@
+1. What is SCP in Java ?
+    - In Java, SCP stands for the String Constant Pool (also known as the String Literal Pool)
+    - It is a special memory area within the Java Heap memory used to store unique string literals to optimize memory usage and improve performance. 
+    - Strings in Java are immutable, meaning their values cannot be changed after creation. 
+    - This immutability is crucial for the SCP's functionality, as it allows multiple variables to safely share the same string object without the risk of one variable modifying the value for all others. 
+
+    String Literal:  String s1 = "Java";
+        - The literal "Java" is stored in the SCP. If another variable s2 uses the same literal, it points to the same object in the SCP.
+    new Keyword: String s3 = new String("Java");
+        A new object is always created in the main Heap area, outside the SCP. The literal "Java" will still be added to the SCP if it is not already present, but the variable s3 references the new Heap object.
+    The intern():
+      This method is used to manually interact with the SCP. Calling s3.intern() on a string object created with the new keyword will return a reference to the equivalent string literal in the SCP. If the string is not in the SCP, it is added. 
+
+    Combination 	        Creation Method	                    Location	s1 == s2 (Address Check)
+    Literal + Literal	s1 = "A", s2 = "A"	                    SCP (Both) true (Points to same pool object)
+    New + New	        s1 = new String("A"), s2 = new String("A")	Heap (Separate)	false (Different heap addresses)
+    New + Literal	    s1 = new String("A"), s2 = "A"	Heap vs SCP	false (One is in pool, one is outside)
+    New + Intern	    s1 = new String("A").intern(), s2 = "A"	SCP (Both)	true (Both point to pool)
+
+    String s = new String("hello");  // Heap (Object) + SCP (Literal)
+    String s1 = s + " hi";           // Heap (Runtime Result)
+    String s2 = "hello hi";          // SCP (Literal)
+
+    s1 == s2 // false
+    s1.equals(s2) // true
+    s1.intern() == s2 // true
+
+2. What is the diff of Absract class nad interface and when to use which one?
+    1. The Core Design Philosophy
+        - Abstract Class (The "Identity"): Defines what an object is. It represents a fixed position in a class hierarchy. Use it for a shared lineage (e.g., Dog is an Animal).
+        - Interface (The "Role"): Defines what an object can do. It represents a contract or capability. Use it for cross-cutting behaviors shared by unrelated classes (e.g., both a Bird and an Airplane can be Flyable). 
+    2. Precise Technical Comparison
+        Feature 	          Abstract Class	                           Interface
+        Inheritance	Single inheritance (one per class).	              Multiple inheritance (unlimited).
+        State (Data)	Can hold instance state (fields like private int age).	Stateless. Can only hold constants (public static final).
+        Constructors	Can have constructors to initialize shared state.	Cannot have constructors.
+        Access Control	Full control (private, protected, public).	        Methods are public by default (private allowed since Java 9 for internal logic).
+        Behavior	Best for complex, shared logic.           	            Supports "default" methods for basic shared logic.
+    3. When to Use Which (Prescriptive Guide)
+        Use an Abstract Class when:
+            - Shared Code + Shared State: You want to provide default method implementations and give subclasses instance variables they all use.
+            - Internal API Protection: You need protected methods or fields that should not be visible to the public API but must be available to subclasses
+            - Template Method Pattern: You want to define a fixed algorithm structure in a base class but let subclasses fill in specific "steps" (abstract methods).
+        Use an Interface when:
+            - Multiple Capabilities: You need a class to perform multiple roles (e.g., a SmartPhone is Portable, Rechargeable, and Connectable).
+            - Functional Programming: You need a single abstract method for use with Lambdas (Functional Interfaces).
+            - Decoupling/Plug-and-Play: You are designing a service where different vendors provide their own implementations (e.g., a DatabaseDriver interface).
+3. What the purpose and why default and static method introduced in java 8?
+    In Java, default and static methods were introduced in interfaces primarily to allow for interface evolution while maintaining backward compatibility. 
+    1. Default Methods (Backward Compatibility)
+        Before Java 8, adding a new method to an existing interface would break all classes that implemented it, as they were forced to provide an immediate implementation. 
+            - The Solution: Default methods allow you to add new functionality with a body. Existing classes automatically inherit this implementation without needing code changes.
+            - Key Example: The forEach method was added to the Iterable interface. Because it was a default method, millions of existing Java classes implementing Iterable (like ArrayList) did not break and gained the new behavior instantly.
+            - Support for Lambdas: They were essential for integrating the Streams API and Lambda expressions into the existing Collections Framework. 
+    2. Static Methods (Utility & Organization)
+        Static methods in interfaces allow you to define helper or utility functions that belong to the interface itself, rather than to instances of implementing classes. 
+            - Eliminating Utility Classes: Previously, developers often had to create separate utility classes (like Collections for the Collection interface). Now, these utility methods can be placed directly inside the interface they relate to.
+            - Namespace Organization: They provide a clearer way to group related logic, such as factory methods like Stream.of() or Comparator.comparing(), making the API more discoverable.
+            - No Overriding: Unlike default methods, static methods cannot be overridden by implementing classes, ensuring the behavior remains consistent across the entire application. 
+        
+        Summary Comparison
+            Feature 	        Default Method	                        Static Method
+            Call Mechanism	    On an object instance	                On the interface name
+            Inherited?	        Yes, by all implementing classes	    No, belongs only to the interface
+            Overridable?	    Yes	                                    No
+            Primary Goal	    Evolve interfaces without breaking code	Provide utility/helper functions
+4. What is Record calss and its example ?
+    In Java, a Record is a special type of class designed to be a transparent, immutable "data carrier". It was introduced to eliminate the boilerplate code (getters, constructors, equals, hashCode, and toString) traditionally required for simple data classes. 
+
+    Key Characteristics
+        - Immutability: All fields are implicitly private and final.
+        - No Boilerplate: The compiler automatically generates the constructor, accessor methods (e.g., name() instead of getName()), equals(), hashCode(), and toString().
+        - Restrictions: Records are implicitly final (cannot be extended) and cannot have additional instance variables beyond those defined in the header.
+        - Inheritance: All records implicitly extend the java.lang.Record class.
+
+        public record User(String name, int age) {}
+        Advanced Usage
+            Records support compact constructors for validation or custom logic without needing to repeat the parameters.
+                public record User(String name, int age) {
+                public User {
+                    if (age < 0) {
+                        throw new IllegalArgumentException("Age cannot be negative!");
+                    }
+                }
+            }
+5. How Record class is different from lombok ?
+    Java Records and Lombok depends on whether you need a native, immutable data carrier or a highly flexible, annotation-driven tool. While Records have made Lombok obsolete for many simple use cases, both are frequently used together in modern projects.
+
+    Key Differences
+    Feature 	                Java Record (Native)	                    Lombok (Library)
+    Type	             Native language feature	               Third-party library dependency
+    Mutability	        Immutable only (fields are final)	       Supports Mutable (@Data) and Immutable (@Value)
+    Inheritance	        Cannot extend other classes (is final)	    Can extend other classes or be extended
+    Accessor Naming	    Uses name() (no "get" prefix)	            Uses standard getName() bean convention
+    Advanced Tools	    Manual implementation for Builders	        Instant generation of @Builder, @With, @Slf4j, etc.
+    Performance	JVM-optimized; up to 15-20% faster serialization	Standard Java bytecode; negligible performance difference
+6. What is Sealed classes ?
+    Sealed Classes (finalized in Java 17) are the standard way to define restricted class hierarchies. They allow a class or interface to explicitly declare which other classes are allowed to extend or implement it.
+
+    1. The Core Concept
+        Before Sealed classes, you had two extremes:
+        - Final: No one can inherit from it.
+        - Public/Protected: Anyone can inherit from it.
+        - Sealed classes provide the middle ground: "Only these specific classes can inherit from me."
+    2. Real-Time Example: Payment Processing
+        Imagine you are building a payment system. You want to ensure that only specific, secure payment methods exist, and no developer can randomly add a SketchyPayment class to your logic.
+
+        // We 'seal' the interface and permit only specific implementations
+        public sealed interface PaymentMethod permits CreditCard, UPI, Crypto {
+            void process(double amount);
+        }
+
+        // Allowed implementations must be final, sealed, or non-sealed
+        public final record CreditCard(String cardNumber) implements PaymentMethod {
+            public void process(double amount) { System.out.println("Processing Card: " + amount); }
+        }
+
+        public final record UPI(String upiId) implements PaymentMethod {
+            public void process(double amount) { System.out.println("Processing UPI: " + amount); }
+        }
+
+        public final record Crypto(String wallet) implements PaymentMethod {
+            public void process(double amount) { System.out.println("Processing Crypto: " + amount); }
+        }
+    3. Why is this useful? (Pattern Matching)
+        The biggest advantage in 2026 is using Sealed classes with Switch Pattern Matching. Because the compiler knows exactly how many subclasses exist, you don't need a default case.
+
+        public void executePayment(PaymentMethod method, double amount) {
+            // The compiler checks that all permitted types (CreditCard, UPI, Crypto) are covered
+            switch (method) {
+                case CreditCard c -> c.process(amount);
+                case UPI u        -> u.process(amount);
+                case Crypto cry   -> cry.process(amount);
+                // No 'default' needed! If you add a new payment type later, 
+                // the code won't compile until you add it here.
+            }
+        }
+    4. Key Rules
+        - Permits Clause: You must list all allowed subclasses using the permits keyword (unless they are in the same file).
+        - Subclass Requirements: A permitted subclass must be one of the following:
+            - final: Cannot be extended further (most common).
+            - sealed: Can be extended, but only by its own permitted list.
+            - non-sealed: Re-opens the hierarchy to anyone (rarely used).
+
+
